@@ -21,6 +21,9 @@ public class MedicalJournal
     // Red (FIFO) aktivnih lijekova koje treba ciklicki provjeravati.
     private readonly Queue<Medication> _aktivniLijekovi = new();
 
+    // Pamti zadnji okinuti podsjetnik po lijeku da se isti ne ponavlja unutar iste minute.
+    private readonly Dictionary<string, DateTime> _zadnjiPodsjetnik = new();
+
     /// <summary>Dogadaj koji se okida kada je vrijeme za uzimanje lijeka.</summary>
     public event EventHandler<MedicationReminderEventArgs>? OnMedicationReminder;
 
@@ -52,6 +55,7 @@ public class MedicalJournal
         _povijest.Clear();
         _nalaziPoVrsti.Clear();
         _aktivniLijekovi.Clear();
+        _zadnjiPodsjetnik.Clear();
 
         foreach (MedicalRecord zapis in zapisi)
         {
@@ -80,8 +84,9 @@ public class MedicalJournal
         {
             Medication lijek = _aktivniLijekovi.Dequeue();
 
-            if (JeVrijemeZaLijek(lijek, sada))
+            if (JeVrijemeZaLijek(lijek, sada) && !VecPodsjeceno(lijek, sada))
             {
+                _zadnjiPodsjetnik[KljucLijeka(lijek)] = sada;
                 OnMedicationReminder?.Invoke(this, new MedicationReminderEventArgs(lijek, sada));
             }
 
@@ -94,5 +99,17 @@ public class MedicalJournal
         var trenutno = TimeOnly.FromDateTime(sada);
         return trenutno.Hour == lijek.VrijemeUzimanja.Hour
             && trenutno.Minute == lijek.VrijemeUzimanja.Minute;
+    }
+
+    private static string KljucLijeka(Medication lijek) => $"{lijek.Naziv}@{lijek.VrijemeUzimanja}";
+
+    private bool VecPodsjeceno(Medication lijek, DateTime sada)
+    {
+        if (_zadnjiPodsjetnik.TryGetValue(KljucLijeka(lijek), out DateTime zadnji))
+        {
+            // Smatramo ponavljanjem ako je vec poslan podsjetnik u istoj minuti.
+            return zadnji.Date == sada.Date && zadnji.Hour == sada.Hour && zadnji.Minute == sada.Minute;
+        }
+        return false;
     }
 }
