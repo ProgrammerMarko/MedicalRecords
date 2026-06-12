@@ -1,0 +1,25 @@
+# Build izlaz
+bin/
+obj/
+out/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# SQLite baza (generira se pri pokretanju)
+*.db
+*.db-shm
+*.db-wal
+
+# Generirane datoteke aplikacije (export, postavke, log)
+*.log
+
+# Privremene datoteke ureda (LibreOffice/Word lock)
+.~lock.*#
+
+# Osobna skripta za ucenje - NE ide u repozitorij
+SKRIPTA_ZA_UCENJE.md
