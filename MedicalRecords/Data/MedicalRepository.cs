@@ -132,6 +132,13 @@ public class MedicalRepository
         await db.SaveChangesAsync();
     }
 
+    public async Task AzurirajPosjetAsync(DoctorVisit posjet)
+    {
+        await using var db = Kontekst();
+        db.Visits.Update(posjet);
+        await db.SaveChangesAsync();
+    }
+
     public async Task ObrisiPosjetAsync(int id)
     {
         await using var db = Kontekst();

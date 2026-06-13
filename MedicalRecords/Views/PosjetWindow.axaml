@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="580"
+        x:Class="MedicalRecords.Views.PosjetWindow"
+        Width="460" Height="580"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Posjet lijecniku">
+
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="8">
+
+            <TextBlock Text="Datum:"/>
+            <DatePicker x:Name="DatumPicker"/>
+
+            <TextBlock Text="Vrsta pregleda:"/>
+            <ComboBox x:Name="VrstaCombo" HorizontalAlignment="Stretch"/>
+
+            <TextBlock Text="Lijecnik / ustanova:"/>
+            <TextBox x:Name="LijecnikBox"/>
+
+            <TextBlock Text="Dijagnoza:"/>
+            <TextBox x:Name="DijagnozaBox"/>
+
+            <TextBlock Text="Simptomi:"/>
+            <WrapPanel>
+                <CheckBox x:Name="ChkGlavobolja" Content="glavobolja" Margin="0,0,12,0"/>
+                <CheckBox x:Name="ChkVrtoglavica" Content="vrtoglavica" Margin="0,0,12,0"/>
+                <CheckBox x:Name="ChkUmor" Content="umor" Margin="0,0,12,0"/>
+                <CheckBox x:Name="ChkTemperatura" Content="temperatura" Margin="0,0,12,0"/>
+                <CheckBox x:Name="ChkKasalj" Content="kasalj" Margin="0,0,12,0"/>
+                <CheckBox x:Name="ChkMucnina" Content="mucnina" Margin="0,0,12,0"/>
+            </WrapPanel>
+            <TextBox x:Name="DodatniSimptomiBox" Watermark="dodatni simptomi, odvojeni zarezom"/>
+
+            <TextBlock Text="Napomena:"/>
+            <TextBox x:Name="NapomenaBox" AcceptsReturn="True" Height="70" TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+                <Button Content="Spremi" Click="Spremi_Click" Width="100"/>
+                <Button Content="Odustani" Click="Odustani_Click" Width="100"/>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</Window>

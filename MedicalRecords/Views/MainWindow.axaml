@@ -3,22 +3,106 @@
         xmlns:vm="using:MedicalRecords.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+        mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="640"
         x:Class="MedicalRecords.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Width="900" Height="600"
+        Width="980" Height="640"
         WindowStartupLocation="CenterScreen"
-        Title="MedicalRecords">
+        Title="MedicalRecords - osobna medicinska kartica">
 
     <Design.DataContext>
         <vm:MainWindowViewModel/>
     </Design.DataContext>
 
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-        <TextBlock Text="{Binding Naslov}" FontSize="22" FontWeight="Bold"
-                   HorizontalAlignment="Center"/>
-        <TextBlock Text="{Binding Podnaslov}" FontSize="14" Opacity="0.7"
-                   HorizontalAlignment="Center"/>
-    </StackPanel>
+    <DockPanel>
 
+        <!-- Glavni izbornik (zamjena za WinForms MenuStrip) -->
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_Datoteka">
+                <MenuItem Header="Uvoz nalaza iz CSV..." Click="UvozCsv_Click"/>
+                <Separator/>
+                <MenuItem Header="Izvoz kartice (sifrirani XML)..." Click="IzvozXml_Click"/>
+                <MenuItem Header="Izvoz za lijecnika (CSV)..." Click="IzvozCsv_Click"/>
+                <MenuItem Header="Izvoz HL7 (XML)..." Click="IzvozHl7_Click"/>
+                <Separator/>
+                <MenuItem Header="Izlaz" Click="Izlaz_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Uredi">
+                <MenuItem Header="Dodaj posjet..." Click="DodajPosjet_Click"/>
+                <MenuItem Header="Detalji odabranog..." Click="Detalji_Click"/>
+                <MenuItem Header="Osvjezi" Command="{Binding OsvjeziCommand}"/>
+            </MenuItem>
+            <MenuItem Header="_Pogled">
+                <MenuItem Header="Ocisti filter" Command="{Binding OcistiFilterCommand}"/>
+            </MenuItem>
+            <MenuItem Header="_Pomoc">
+                <MenuItem Header="O aplikaciji" Click="OProgramu_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Statusna traka -->
+        <Border DockPanel.Dock="Bottom" Background="#1F4E79" Padding="10,5">
+            <TextBlock Text="{Binding StatusPoruka}" Foreground="White"/>
+        </Border>
+
+        <!-- Traka za filtriranje -->
+        <Border DockPanel.Dock="Top" Background="#F0F3F7" Padding="10,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Vrsta:" VerticalAlignment="Center"/>
+                <ComboBox Width="190" ItemsSource="{Binding VrsteFilter}"
+                          SelectedItem="{Binding OdabranaVrsta}"/>
+                <TextBlock Text="Od datuma:" VerticalAlignment="Center"/>
+                <DatePicker SelectedDate="{Binding OdDatuma}"/>
+                <TextBlock Text="Pretraga:" VerticalAlignment="Center"/>
+                <TextBox Width="220" Text="{Binding PretragaTekst}"
+                         Watermark="dijagnoza, lijecnik, nalaz..."/>
+                <Button Content="Ocisti filter" Command="{Binding OcistiFilterCommand}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Glavni sadrzaj: stablo lijevo, tablica i detalji desno -->
+        <Grid ColumnDefinitions="300,*" Margin="10">
+
+            <Border Grid.Column="0" BorderBrush="#CCD3DE" BorderThickness="1">
+                <TreeView x:Name="StabloPrikaz" ItemsSource="{Binding Stablo}"
+                          SelectionChanged="Stablo_SelectionChanged">
+                    <TreeView.ItemTemplate>
+                        <TreeDataTemplate x:DataType="vm:StabloCvor" ItemsSource="{Binding Djeca}">
+                            <TextBlock Text="{Binding Naslov}"/>
+                        </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="10,0,0,0" RowDefinitions="*,Auto,170">
+
+                <DataGrid Grid.Row="0" x:Name="TablicaZapisa"
+                          x:CompileBindings="False"
+                          ItemsSource="{Binding Zapisi}"
+                          SelectedItem="{Binding OdabraniZapis}"
+                          IsReadOnly="True" AutoGenerateColumns="False"
+                          GridLinesVisibility="Horizontal"
+                          DoubleTapped="Tablica_DoubleTapped">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Datum" Binding="{Binding DatumTekst}" Width="110"/>
+                        <DataGridTextColumn Header="Vrsta" Binding="{Binding Vrsta}" Width="170"/>
+                        <DataGridTextColumn Header="Sazetak" Binding="{Binding Sazetak}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch" Background="#E2E6EC"/>
+
+                <Border Grid.Row="2" BorderBrush="#CCD3DE" BorderThickness="1" Padding="10">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Detalji zapisa" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <ScrollViewer>
+                            <TextBlock Text="{Binding DetaljiTekst}" TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+            </Grid>
+        </Grid>
+
+    </DockPanel>
 </Window>
