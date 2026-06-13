@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MedicalRecords.ViewModels"
+        xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="680"
+        x:Class="MedicalRecords.Views.VitalSignsWindow"
+        x:DataType="vm:VitalSignsViewModel"
+        Width="1000" Height="680"
+        WindowStartupLocation="CenterOwner"
+        Title="Vitalni znakovi i grafovi">
+
+    <Design.DataContext>
+        <vm:VitalSignsViewModel/>
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="*,330">
+
+        <!-- Grafovi trendova -->
+        <ScrollViewer Grid.Column="0">
+            <StackPanel Margin="12" Spacing="10">
+                <TextBlock Text="Krvni tlak (mmHg)" FontWeight="Bold"/>
+                <lvc:CartesianChart Height="190" Series="{Binding TlakSerije}" XAxes="{Binding TlakOsi}"/>
+
+                <TextBlock Text="Tjelesna tezina (kg)" FontWeight="Bold"/>
+                <lvc:CartesianChart Height="190" Series="{Binding TezinaSerije}" XAxes="{Binding TezinaOsi}"/>
+
+                <TextBlock Text="Kolesterol (mmol/L)" FontWeight="Bold"/>
+                <lvc:CartesianChart Height="190" Series="{Binding KolesterolSerije}" XAxes="{Binding KolesterolOsi}"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Desni panel: unos, terapija, analiza -->
+        <Border Grid.Column="1" Background="#F0F3F7" Padding="12">
+            <ScrollViewer>
+                <StackPanel Spacing="8">
+
+                    <TextBlock Text="Unos vitalnih znakova" FontWeight="Bold"/>
+
+                    <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Sistolicki:" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding Sistolicki}" Minimum="0" Maximum="300" Increment="1"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Dijastolicki:" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Dijastolicki}" Minimum="0" Maximum="200" Increment="1"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Puls:" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding Puls}" Minimum="0" Maximum="250" Increment="1"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Temperatura:" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Temperatura}" Minimum="30" Maximum="45" Increment="0.1" FormatString="F1"/>
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Tezina (kg):" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding Tezina}" Minimum="0" Maximum="400" Increment="0.1" FormatString="F1"/>
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Kolesterol:" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding Kolesterol}" Minimum="0" Maximum="30" Increment="0.1" FormatString="F1"/>
+                    </Grid>
+
+                    <Button Content="Spremi mjerenje" HorizontalAlignment="Stretch"
+                            Command="{Binding SpremiVitalneCommand}"/>
+
+                    <Separator Margin="0,6"/>
+
+                    <TextBlock Text="Terapija (napredak)" FontWeight="Bold"/>
+                    <ItemsControl ItemsSource="{Binding Terapije}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TerapijaPrikaz">
+                                <StackPanel Margin="0,4">
+                                    <TextBlock Text="{Binding Naziv}"/>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Postotak}" Height="16"/>
+                                    <TextBlock Text="{Binding PostotakTekst}" FontSize="11" HorizontalAlignment="Right"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Separator Margin="0,6"/>
+
+                    <Button Content="Analiziraj trendove" HorizontalAlignment="Stretch"
+                            Command="{Binding AnalizirajCommand}"/>
+                    <Border BorderBrush="#CCD3DE" BorderThickness="1" Padding="8" MinHeight="130" Background="White">
+                        <TextBlock Text="{Binding AnalizaTekst}" TextWrapping="Wrap"/>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

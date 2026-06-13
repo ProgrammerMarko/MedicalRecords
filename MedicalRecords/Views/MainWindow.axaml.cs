@@ -74,6 +74,19 @@ public partial class MainWindow : Window
 
     private void Izlaz_Click(object? sender, RoutedEventArgs e) => Close();
 
+    // --- Izbornik: Pogled ---
+
+    private async void Vitalni_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Model is null)
+        {
+            return;
+        }
+
+        var prozor = new VitalSignsWindow(Model);
+        await prozor.ShowDialog(this);
+    }
+
     // --- Izbornik: Uredi ---
 
     private async void DodajPosjet_Click(object? sender, RoutedEventArgs e)

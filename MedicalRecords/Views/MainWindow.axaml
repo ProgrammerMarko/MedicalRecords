@@ -33,6 +33,7 @@
                 <MenuItem Header="Osvjezi" Command="{Binding OsvjeziCommand}"/>
             </MenuItem>
             <MenuItem Header="_Pogled">
+                <MenuItem Header="Vitalni znakovi i grafovi..." Click="Vitalni_Click"/>
                 <MenuItem Header="Ocisti filter" Command="{Binding OcistiFilterCommand}"/>
             </MenuItem>
             <MenuItem Header="_Pomoc">
