@@ -39,6 +39,10 @@ public partial class VitalSignsViewModel : ViewModelBase
 
     [ObservableProperty] private string analizaTekst = "Pritisnite 'Analiziraj trendove' za izvjesce.";
     [ObservableProperty] private ObservableCollection<TerapijaPrikaz> terapije = new();
+    [ObservableProperty] private TerapijaPrikaz? odabranaTerapija;
+
+    // Popis laboratorijskih nalaza za prikaz u ListBox-u (Avalonia ekvivalent ListView-a).
+    [ObservableProperty] private ObservableCollection<string> nalaziTekst = new();
 
     // Bezparametarski konstruktor sluzi dizajneru (preview).
     public VitalSignsViewModel() : this(new MainWindowViewModel())
@@ -100,8 +104,12 @@ public partial class VitalSignsViewModel : ViewModelBase
         TezinaOsi = DatumOs();
         KolesterolOsi = DatumOs();
 
+        // Prikazujemo sve lijekove (i neaktivne) kako bi se mogli urediti, obrisati ili reaktivirati.
         Terapije = new ObservableCollection<TerapijaPrikaz>(
-            _glavni.Lijekovi.Where(l => l.Aktivan).Select(l => new TerapijaPrikaz(l)));
+            _glavni.Lijekovi.Select(l => new TerapijaPrikaz(l)));
+
+        NalaziTekst = new ObservableCollection<string>(
+            _glavni.Nalazi.Select(n => $"{n.Datum:dd.MM.yyyy.}  -  {n.GetSummary()}"));
     }
 
     [RelayCommand]
@@ -126,6 +134,34 @@ public partial class VitalSignsViewModel : ViewModelBase
         };
 
         await _glavni.DodajVitalneAsync(zapis);
+        Osvjezi();
+    }
+
+    /// <summary>Sprema novi lijek u terapiju i osvjezava prikaz.</summary>
+    public async Task DodajLijekAsync(Medication lijek)
+    {
+        await _glavni.SpremiNoviLijekAsync(lijek);
+        Osvjezi();
+    }
+
+    /// <summary>Azurira postojeci lijek i osvjezava prikaz.</summary>
+    public async Task AzurirajLijekAsync(Medication lijek)
+    {
+        await _glavni.AzurirajLijekAsync(lijek);
+        Osvjezi();
+    }
+
+    /// <summary>Brise lijek iz terapije i osvjezava prikaz.</summary>
+    public async Task ObrisiLijekAsync(Medication lijek)
+    {
+        await _glavni.ObrisiLijekAsync(lijek);
+        Osvjezi();
+    }
+
+    /// <summary>Biljezi da je doza popijena (brojac +1) i osvjezava prikaz.</summary>
+    public async Task OznaciPopijenoAsync(Medication lijek)
+    {
+        await _glavni.OznaciPopijenoAsync(lijek);
         Osvjezi();
     }
 }

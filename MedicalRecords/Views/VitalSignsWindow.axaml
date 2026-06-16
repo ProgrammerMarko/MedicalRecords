@@ -63,18 +63,31 @@
 
                     <Separator Margin="0,6"/>
 
-                    <TextBlock Text="Terapija (napredak)" FontWeight="Bold"/>
-                    <ItemsControl ItemsSource="{Binding Terapije}">
-                        <ItemsControl.ItemTemplate>
+                    <TextBlock Text="Terapija (lijekovi)" FontWeight="Bold"/>
+                    <ListBox x:Name="TerapijaPopis" ItemsSource="{Binding Terapije}"
+                             SelectedItem="{Binding OdabranaTerapija}" MaxHeight="190">
+                        <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:TerapijaPrikaz">
-                                <StackPanel Margin="0,4">
-                                    <TextBlock Text="{Binding Naziv}"/>
-                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Postotak}" Height="16"/>
-                                    <TextBlock Text="{Binding PostotakTekst}" FontSize="11" HorizontalAlignment="Right"/>
+                                <StackPanel Margin="0,2">
+                                    <TextBlock Text="{Binding Naziv}" FontWeight="SemiBold"/>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Postotak}" Height="14"/>
+                                    <TextBlock Text="{Binding PostotakTekst}" FontSize="11"/>
+                                    <TextBlock Text="{Binding UzimanjaTekst}" FontSize="11" Foreground="#1F4E79"/>
                                 </StackPanel>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                        <Button Content="Dodaj lijek" Click="DodajLijek_Click"/>
+                        <Button Content="Uredi" Click="UrediLijek_Click"/>
+                        <Button Content="Obrisi" Click="ObrisiLijek_Click"/>
+                        <Button Content="Popijeno" Click="Popijeno_Click"/>
+                    </StackPanel>
+
+                    <Separator Margin="0,6"/>
+
+                    <TextBlock Text="Laboratorijski nalazi" FontWeight="Bold"/>
+                    <ListBox x:Name="NalaziPopis" ItemsSource="{Binding NalaziTekst}" Height="140"/>
 
                     <Separator Margin="0,6"/>
 

@@ -2,23 +2,57 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using MedicalRecords.Models;
+using MedicalRecords.Services;
 using MedicalRecords.ViewModels;
 
 namespace MedicalRecords.Views;
 
 public partial class MainWindow : Window
 {
+    private readonly WindowNotificationManager _obavijesti;
+
     public MainWindow()
     {
         InitializeComponent();
+
+        // Upravitelj skocnih (toast) obavijesti vezan uz ovaj prozor.
+        _obavijesti = new WindowNotificationManager(this)
+        {
+            Position = NotificationPosition.BottomRight,
+            MaxItems = 3
+        };
+
+        // DataContext se postavlja izvana (App.axaml.cs), pa se na dogadaj pretplacujemo kad stigne.
+        DataContextChanged += (_, _) =>
+        {
+            if (Model != null)
+            {
+                Model.ObavijestZatrazena -= PrikaziObavijest;
+                Model.ObavijestZatrazena += PrikaziObavijest;
+            }
+        };
     }
 
     private MainWindowViewModel? Model => DataContext as MainWindowViewModel;
+
+    /// <summary>Prikazuje podsjetnik na lijek kao skocnu obavijest (poziva se na UI dretvi).</summary>
+    private void PrikaziObavijest(string poruka, AlertRazina razina)
+    {
+        NotificationType tip = razina switch
+        {
+            AlertRazina.Hitno => NotificationType.Error,
+            AlertRazina.Upozorenje => NotificationType.Warning,
+            _ => NotificationType.Information
+        };
+
+        _obavijesti.Show(new Notification("Podsjetnik na lijek", poruka, tip));
+    }
 
     // --- Izbornik: Datoteka ---
 
@@ -85,6 +119,21 @@ public partial class MainWindow : Window
 
         var prozor = new VitalSignsWindow(Model);
         await prozor.ShowDialog(this);
+    }
+
+    private async void DodajLijek_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Model is null)
+        {
+            return;
+        }
+
+        var dijalog = new LijekWindow();
+        Medication? rezultat = await dijalog.ShowDialog<Medication?>(this);
+        if (rezultat != null)
+        {
+            await Model.SpremiNoviLijekAsync(rezultat);
+        }
     }
 
     // --- Izbornik: Uredi ---

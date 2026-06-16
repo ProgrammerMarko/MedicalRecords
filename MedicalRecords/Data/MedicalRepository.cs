@@ -35,10 +35,49 @@ public class MedicalRepository
         await using var db = Kontekst();
         await db.Database.EnsureCreatedAsync();
 
+        // EnsureCreated ne mijenja postojece tablice, pa stupce dodane nakon prvog
+        // stvaranja baze nadoknadujemo rucno (idempotentno) kako bi stara baza i dalje radila.
+        await OsigurajStupceLijekovaAsync(db);
+
         bool praznaBaza = !await db.Visits.AnyAsync() && !await db.LabResults.AnyAsync();
         if (praznaBaza)
         {
             await ZasijPodatkeAsync(db);
+        }
+    }
+
+    /// <summary>Dodaje nove stupce tablice Medications ako jos ne postoje (za bazu stvorenu starijom verzijom).</summary>
+    private static async Task OsigurajStupceLijekovaAsync(MedicalDbContext db)
+    {
+        var stupci = new HashSet<string>();
+        var conn = db.Database.GetDbConnection();
+        await conn.OpenAsync();
+        try
+        {
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info(Medications);";
+                await using var citac = await cmd.ExecuteReaderAsync();
+                while (await citac.ReadAsync())
+                {
+                    stupci.Add(citac.GetString(1)); // stupac "name" iz PRAGMA table_info
+                }
+            }
+        }
+        finally
+        {
+            await conn.CloseAsync();
+        }
+
+        if (!stupci.Contains("BrojUzimanja"))
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE Medications ADD COLUMN BrojUzimanja INTEGER NOT NULL DEFAULT 0;");
+        }
+        if (!stupci.Contains("ZadnjeUzimanje"))
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE Medications ADD COLUMN ZadnjeUzimanje TEXT NULL;");
         }
     }
 
@@ -146,6 +185,24 @@ public class MedicalRepository
         if (posjet != null)
         {
             db.Visits.Remove(posjet);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    public async Task AzurirajLijekAsync(Medication lijek)
+    {
+        await using var db = Kontekst();
+        db.Medications.Update(lijek);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task ObrisiLijekAsync(int id)
+    {
+        await using var db = Kontekst();
+        Medication? lijek = await db.Medications.FindAsync(id);
+        if (lijek != null)
+        {
+            db.Medications.Remove(lijek);
             await db.SaveChangesAsync();
         }
     }

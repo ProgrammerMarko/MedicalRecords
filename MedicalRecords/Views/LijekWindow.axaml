@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="470"
+        x:Class="MedicalRecords.Views.LijekWindow"
+        Width="420" Height="470"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Lijek (terapija)">
+
+    <StackPanel Margin="16" Spacing="8">
+
+        <TextBlock Text="Naziv lijeka:"/>
+        <TextBox x:Name="NazivBox"/>
+
+        <TextBlock Text="Doza (npr. 1 tableta, 5 mg):"/>
+        <TextBox x:Name="DozaBox"/>
+
+        <TextBlock Text="Vrijeme uzimanja:"/>
+        <TimePicker x:Name="VrijemePicker" ClockIdentifier="24HourClock" HorizontalAlignment="Left"/>
+
+        <TextBlock Text="Pocetak terapije:"/>
+        <DatePicker x:Name="PocetakPicker"/>
+
+        <TextBlock Text="Trajanje terapije (dana):"/>
+        <NumericUpDown x:Name="TrajanjeBox" Minimum="1" Maximum="3650" Increment="1" Value="7"/>
+
+        <CheckBox x:Name="AktivanChk" Content="Aktivan (ulazi u podsjetnike)" IsChecked="True" Margin="0,6,0,0"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+            <Button Content="Spremi" Click="Spremi_Click" Width="100"/>
+            <Button Content="Odustani" Click="Odustani_Click" Width="100"/>
+        </StackPanel>
+
+    </StackPanel>
+</Window>

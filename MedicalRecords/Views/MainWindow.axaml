@@ -21,19 +21,25 @@
             <MenuItem Header="_Datoteka">
                 <MenuItem Header="Uvoz nalaza iz CSV..." Click="UvozCsv_Click"/>
                 <Separator/>
-                <MenuItem Header="Izvoz kartice (sifrirani XML)..." Click="IzvozXml_Click"/>
+                <MenuItem Header="Sifriraj izvoz (AES)" ToggleType="CheckBox" IsChecked="{Binding SifrirajIzvoz}"/>
+                <MenuItem Header="Izvoz kartice (XML)..." Click="IzvozXml_Click"/>
                 <MenuItem Header="Izvoz za lijecnika (CSV)..." Click="IzvozCsv_Click"/>
                 <MenuItem Header="Izvoz HL7 (XML)..." Click="IzvozHl7_Click"/>
+                <Separator/>
+                <MenuItem Header="Posalji karticu lijecniku (TCP)" Command="{Binding PosaljiKarticuTcpCommand}"/>
                 <Separator/>
                 <MenuItem Header="Izlaz" Click="Izlaz_Click"/>
             </MenuItem>
             <MenuItem Header="_Uredi">
                 <MenuItem Header="Dodaj posjet..." Click="DodajPosjet_Click"/>
                 <MenuItem Header="Detalji odabranog..." Click="Detalji_Click"/>
+                <Separator/>
+                <MenuItem Header="Dodaj lijek (terapija)..." Click="DodajLijek_Click"/>
+                <Separator/>
                 <MenuItem Header="Osvjezi" Command="{Binding OsvjeziCommand}"/>
             </MenuItem>
             <MenuItem Header="_Pogled">
-                <MenuItem Header="Vitalni znakovi i grafovi..." Click="Vitalni_Click"/>
+                <MenuItem Header="Vitalni znakovi, grafovi i terapija..." Click="Vitalni_Click"/>
                 <MenuItem Header="Ocisti filter" Command="{Binding OcistiFilterCommand}"/>
             </MenuItem>
             <MenuItem Header="_Pomoc">
@@ -41,9 +47,15 @@
             </MenuItem>
         </Menu>
 
-        <!-- Statusna traka -->
+        <!-- Statusna traka: poruka lijevo, sljedeci podsjetnik i sat (Timer) desno -->
         <Border DockPanel.Dock="Bottom" Background="#1F4E79" Padding="10,5">
-            <TextBlock Text="{Binding StatusPoruka}" Foreground="White"/>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14">
+                    <TextBlock Text="{Binding SljedeciPodsjetnik}" Foreground="#CFE0F5" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Sat}" Foreground="White" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Text="{Binding StatusPoruka}" Foreground="White" VerticalAlignment="Center"/>
+            </DockPanel>
         </Border>
 
         <!-- Traka za filtriranje -->

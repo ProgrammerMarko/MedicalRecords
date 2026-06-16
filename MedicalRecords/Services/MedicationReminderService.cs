@@ -65,6 +65,11 @@ public class MedicationReminderService
             {
                 _dnevnik.ProvjeriPodsjetnike(DateTime.Now);
             }
+            catch (Exception ex)
+            {
+                // Greska u jednom ciklusu ne smije ugasiti dretvu; javljamo je i nastavljamo.
+                Upozorenje?.Invoke($"Greska podsjetnika: {ex.Message}", AlertRazina.Info);
+            }
             finally
             {
                 _mutex.ReleaseMutex();

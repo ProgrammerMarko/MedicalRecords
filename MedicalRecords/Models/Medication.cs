@@ -28,6 +28,12 @@ public class Medication
     /// <summary>Je li lijek trenutno u aktivnoj terapiji.</summary>
     public bool Aktivan { get; set; } = true;
 
+    /// <summary>Koliko je puta doza zabiljezena kao popijena (kumulativno).</summary>
+    public int BrojUzimanja { get; set; }
+
+    /// <summary>Vrijeme zadnjeg zabiljezenog uzimanja (null ako jos nije).</summary>
+    public DateTime? ZadnjeUzimanje { get; set; }
+
     /// <summary>
     /// Postotak proteklog dijela terapije (0 do 100), za prikaz na traci napretka.
     /// </summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -27,6 +28,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private MedicationReminderService? _reminder;
     private TrendAnalysisService? _trend;
+    private DispatcherTimer? _sat;
     private AppSettings _postavke = new();
 
     private List<DoctorVisit> _sviPosjeti = new();
@@ -45,6 +47,13 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string pretragaTekst = string.Empty;
     [ObservableProperty] private string odabranaVrsta = "Sve";
     [ObservableProperty] private DateTimeOffset? odDatuma;
+
+    // Timer (DispatcherTimer) osvjezava ova svojstva svake sekunde na UI dretvi.
+    [ObservableProperty] private string sat = string.Empty;
+    [ObservableProperty] private string sljedeciPodsjetnik = "Nema aktivnih lijekova.";
+
+    // Opcija sifriranja izvoza (vezana na checkable stavku izbornika).
+    [ObservableProperty] private bool sifrirajIzvoz = true;
 
     /// <summary>Vrijednosti za filtar po vrsti zapisa.</summary>
     public ObservableCollection<string> VrsteFilter { get; } = new()
@@ -80,7 +89,46 @@ public partial class MainWindowViewModel : ViewModelBase
         };
         _reminder.Pokreni();
 
+        SifrirajIzvoz = _postavke.SifrirajIzvoz;
+
+        // Timer u sucelju: svake sekunde osvjezi sat i odbrojavanje do sljedece doze.
+        _sat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _sat.Tick += (_, _) => AzurirajSat();
+        _sat.Start();
+        AzurirajSat();
+
         StatusPoruka = $"Ucitano: {_sviPosjeti.Count} posjeta, {_sviNalazi.Count} nalaza, {_lijekovi.Count} lijekova.";
+    }
+
+    /// <summary>Tick Timera: azurira prikaz trenutnog vremena i najblizeg nadolazeceg lijeka.</summary>
+    private void AzurirajSat()
+    {
+        DateTime sada = DateTime.Now;
+        Sat = sada.ToString("HH:mm:ss");
+
+        List<Medication> aktivni = _lijekovi.Where(l => l.Aktivan).ToList();
+        if (aktivni.Count == 0)
+        {
+            SljedeciPodsjetnik = "Nema aktivnih lijekova.";
+            return;
+        }
+
+        var trenutno = TimeOnly.FromDateTime(sada);
+        Medication sljedeci = aktivni.OrderBy(l => DoUzimanja(trenutno, l.VrijemeUzimanja)).First();
+        TimeSpan za = DoUzimanja(trenutno, sljedeci.VrijemeUzimanja);
+        string vrijemeTekst = sljedeci.VrijemeUzimanja.ToString("HH:mm");
+        SljedeciPodsjetnik = $"Sljedeci lijek: {sljedeci.Naziv} u {vrijemeTekst} (za {(int)za.TotalHours} h {za.Minutes} min)";
+    }
+
+    /// <summary>Vrijeme do sljedeceg uzimanja; ako je vrijeme danas proslo, racuna se za sutra.</summary>
+    private static TimeSpan DoUzimanja(TimeOnly sada, TimeOnly cilj)
+    {
+        TimeSpan razlika = cilj.ToTimeSpan() - sada.ToTimeSpan();
+        if (razlika < TimeSpan.Zero)
+        {
+            razlika = razlika.Add(TimeSpan.FromDays(1));
+        }
+        return razlika;
     }
 
     private async Task UcitajPodatkeAsync()
@@ -93,7 +141,17 @@ public partial class MainWindowViewModel : ViewModelBase
         var sviZapisi = new List<MedicalRecord>();
         sviZapisi.AddRange(_sviPosjeti);
         sviZapisi.AddRange(_sviNalazi);
-        _dnevnik.Ucitaj(sviZapisi, _lijekovi);
+
+        // Mutex stiti red lijekova jer ga pozadinska dretva podsjetnika cita u isto vrijeme.
+        _mutex.WaitOne();
+        try
+        {
+            _dnevnik.Ucitaj(sviZapisi, _lijekovi);
+        }
+        finally
+        {
+            _mutex.ReleaseMutex();
+        }
 
         PrimijeniFilter();
         IzgradiStablo();
@@ -197,10 +255,17 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Trazi od prozora da prikaze skocnu (toast) obavijest. Code-behind se pretplacuje.</summary>
+    public event Action<string, AlertRazina>? ObavijestZatrazena;
+
     private void NaUpozorenje(string poruka, AlertRazina razina)
     {
         // Upozorenje stize iz pozadinske dretve pa azuriranje sucelja prebacujemo na UI dretvu.
-        Dispatcher.UIThread.Post(() => StatusPoruka = $"[{razina}] {poruka}");
+        Dispatcher.UIThread.Post(() =>
+        {
+            StatusPoruka = $"[{razina}] {poruka}";
+            ObavijestZatrazena?.Invoke(poruka, razina);
+        });
     }
 
     // --- Metode koje poziva code-behind (dijalozi i datoteke) ---
@@ -231,8 +296,46 @@ public partial class MainWindowViewModel : ViewModelBase
     public async Task IzveziXmlSifriranoAsync(string putanja)
     {
         var xml = new XmlStorageService(_repo.Enkripcija);
-        await xml.SpremiSifriranoAsync(SastaviKarticu(), putanja);
-        StatusPoruka = $"Kartica sifrirano izvezena u {putanja}.";
+        if (SifrirajIzvoz)
+        {
+            await xml.SpremiSifriranoAsync(SastaviKarticu(), putanja);
+            StatusPoruka = $"Kartica sifrirano (AES) izvezena u {putanja}.";
+        }
+        else
+        {
+            await xml.SpremiXmlAsync(SastaviKarticu(), putanja);
+            StatusPoruka = $"Kartica izvezena bez sifriranja u {putanja}.";
+        }
+    }
+
+    /// <summary>
+    /// Salje sifriranu karticu lijecniku preko TCP-a. Radi kao lokalni (loopback) prijenos: pokrene
+    /// posluzitelj, posalje kao klijent i potvrdi primljeno. Sadrzaj je vec AES-sifriran (TLS simulacija).
+    /// </summary>
+    [RelayCommand]
+    private async Task PosaljiKarticuTcpAsync()
+    {
+        try
+        {
+            StatusPoruka = "Slanje kartice lijecniku preko TCP-a...";
+
+            var xml = new XmlStorageService(_repo.Enkripcija);
+            byte[] sifrirano = _repo.Enkripcija.Encrypt(Encoding.UTF8.GetBytes(xml.Serijaliziraj(SastaviKarticu())));
+
+            var tcp = new TcpTransferService();
+            const int port = 50777;
+
+            Task<byte[]> prijem = tcp.PrimiJednomAsync(port);
+            await Task.Delay(150);                                  // kratka stanka da posluzitelj pocne slusati
+            await tcp.PosaljiAsync(sifrirano, "127.0.0.1", port);
+            byte[] primljeno = await prijem;
+
+            StatusPoruka = $"Kartica poslana lijecniku preko TCP-a i potvrdeno primljeno ({primljeno.Length} bajtova).";
+        }
+        catch (Exception ex)
+        {
+            StatusPoruka = $"Greska pri TCP prijenosu: {ex.Message}";
+        }
     }
 
     public async Task IzveziHl7Async(string putanja)
@@ -274,6 +377,41 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusPoruka = "Vitalni znakovi spremljeni.";
     }
 
-    /// <summary>Zaustavlja pozadinsku dretvu podsjetnika pri zatvaranju aplikacije.</summary>
-    public void Zaustavi() => _reminder?.Zaustavi();
+    public async Task SpremiNoviLijekAsync(Medication lijek)
+    {
+        await _repo.DodajLijekAsync(lijek);
+        await UcitajPodatkeAsync();
+        StatusPoruka = $"Lijek dodan: {lijek.Naziv}.";
+    }
+
+    public async Task AzurirajLijekAsync(Medication lijek)
+    {
+        await _repo.AzurirajLijekAsync(lijek);
+        await UcitajPodatkeAsync();
+        StatusPoruka = $"Lijek azuriran: {lijek.Naziv}.";
+    }
+
+    /// <summary>Biljezi da je doza popijena: dize brojac za +1 i pamti vrijeme uzimanja.</summary>
+    public async Task OznaciPopijenoAsync(Medication lijek)
+    {
+        lijek.BrojUzimanja++;
+        lijek.ZadnjeUzimanje = DateTime.Now;
+        await _repo.AzurirajLijekAsync(lijek);
+        await UcitajPodatkeAsync();
+        StatusPoruka = $"Zabiljezeno uzimanje: {lijek.Naziv} (ukupno {lijek.BrojUzimanja}x).";
+    }
+
+    public async Task ObrisiLijekAsync(Medication lijek)
+    {
+        await _repo.ObrisiLijekAsync(lijek.Id);
+        await UcitajPodatkeAsync();
+        StatusPoruka = $"Lijek obrisan: {lijek.Naziv}.";
+    }
+
+    /// <summary>Zaustavlja pozadinsku dretvu podsjetnika i Timer pri zatvaranju aplikacije.</summary>
+    public void Zaustavi()
+    {
+        _reminder?.Zaustavi();
+        _sat?.Stop();
+    }
 }
