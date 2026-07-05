@@ -39,3 +39,8 @@ Baza podataka (`medical.db`) kreira se automatski pri prvom pokretanju.
 - `Data/` - EF Core kontekst i repozitorij
 - `Services/` - enkripcija, uvoz/izvoz, mreza, podsjetnici, analiza
 - `ViewModels/` i `Views/` - korisnicko sucelje (MVVM)
+
+## Napomena
+
+Enkripcijski kljuc u kodu je demonstracijski - u stvarnoj primjeni citao bi se
+iz okoline, a ne iz izvornog koda.
